@@ -1,15 +1,7 @@
 "use strict";
 
 /* ============================================================ */
-/* GGPRICE — script.js                                           */
-/* Depende do arquivo data.js (LOJAS, CATEGORIAS e PRODUTOS).    */
-/* Tudo é salvo no navegador (localStorage): não há servidor.    */
-/* ============================================================ */
-
-
-/* ============================================================ */
 /* 1. UTILIDADES GERAIS [utilidades]                             */
-/* Funções pequenas usadas em todo o projeto.                    */
 /* ============================================================ */
 
 // Atalhos para selecionar elementos da página
@@ -97,8 +89,6 @@ function salvarConfig(parcial) { salvarArmazenamento(CHAVES.config, { ...lerConf
 
 /* ============================================================ */
 /* 2. ROTEADOR (NAVEGAÇÃO ENTRE PÁGINAS) [roteador]              */
-/* O site é uma "página única": cada <section class="pagina">    */
-/* é mostrada ou escondida conforme o endereço (#/rota).         */
 /* ============================================================ */
 const PAGINAS = ["home", "resultados", "categorias", "produto", "ofertas", "favoritos", "alertas", "login", "perfil", "contato"];
 
