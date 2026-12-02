@@ -1,31 +1,26 @@
-/* ============================================================ */
-/* DADOS DO GGPRICE                                              */
-/* ------------------------------------------------------------ */
-/* Lojas, categorias e produtos exibidos no site.                */
-/* Fotos: salve em fotos/<id do produto>.jpg (ou .png / .webp).  */
-/* ============================================================ */
+
+/* DADOS DO SITE  */
 
 
 /* ============================================================ */
 /* 1. LOJAS                                                      */
-/* Os links apontam para a página inicial de cada loja.          */
 /* ============================================================ */
-const LOJAS = [
-  { id: "kabum",        nome: "KaBuM!",         url: "https://www.kabum.com.br" },
-  { id: "amazon",       nome: "Amazon",         url: "https://www.amazon.com.br" },
-  { id: "mercadolivre", nome: "Mercado Livre",  url: "https://www.mercadolivre.com.br" },
-  { id: "pichau",       nome: "Pichau",         url: "https://www.pichau.com.br" },
-  { id: "terabyte",     nome: "TerabyteShop",   url: "https://www.terabyteshop.com.br" },
-  { id: "magalu",       nome: "Magazine Luiza", url: "https://www.magazineluiza.com.br" },
-  { id: "gkinfostore",  nome: "GK Infostore",   url: "https://www.gkinfostore.com.br" }
+const LOJAS = [ // Array (lista) que guarda todas as lojas parceiras do comparador
+  { id: "kabum",        nome: "KaBuM!",         url: "https://www.kabum.com.br" },         // Objeto com ID interno, nome visível e link da loja
+  { id: "amazon",       nome: "Amazon",         url: "https://www.amazon.com.br" },        // Objeto da Amazon
+  { id: "mercadolivre", nome: "Mercado Livre",  url: "https://www.mercadolivre.com.br" },  // Objeto do Mercado Livre
+  { id: "pichau",       nome: "Pichau",         url: "https://www.pichau.com.br" },        // Objeto da Pichau
+  { id: "terabyte",     nome: "TerabyteShop",   url: "https://www.terabyteshop.com.br" },  // Objeto da Terabyte
+  { id: "magalu",       nome: "Magazine Luiza", url: "https://www.magazineluiza.com.br" }, // Objeto da Magalu
+  { id: "gkinfostore",  nome: "GK Infostore",   url: "https://www.gkinfostore.com.br" }   // Objeto da GK Infostore
 ];
 
 
 /* ============================================================ */
 /* 2. CATEGORIAS                                                 */
 /* ============================================================ */
-const CATEGORIAS = [
-  { id: "consoles",        nome: "Consoles",              icone: "🕹️" },
+const CATEGORIAS = [ // Lista das 12 categorias usadas nos menus, filtros e imagens reservas
+  { id: "consoles",        nome: "Consoles",              icone: "🕹️" }, // ID para filtro, nome exibido na tela e emoji de ícone
   { id: "jogos",           nome: "Jogos",                 icone: "💿" },
   { id: "placas-de-video", nome: "Placas de vídeo",       icone: "🎛️" },
   { id: "processadores",   nome: "Processadores",         icone: "🧠" },
@@ -42,15 +37,12 @@ const CATEGORIAS = [
 
 /* ============================================================ */
 /* 3. PRODUTOS BASE                                              */
-/* preco     = menor preço do produto                            */
-/* desconto  = % de desconto sobre o "preço anterior"            */
-/* precos    = (opcional) preços fixos por loja                  */
 /* ============================================================ */
-const PRODUTOS_BASE = [
+const PRODUTOS_BASE = [ // Cadastro bruto dos produtos antes de gerar os preços de cada loja
   // ---- Consoles ----
-  { id: "ps5-slim-digital", nome: "Console PlayStation 5 Slim Edição Digital 1TB", marca: "Sony", modelo: "CFI-2000", categoria: "consoles", preco: 3399.00, desconto: 9, popular: true, destaque: true,
-    specs: ["SSD de 1TB", "Sem leitor de disco", "Saída 4K até 120 fps", "Controle DualSense incluso"] },
-  { id: "xbox-series-s", nome: "Console Xbox Series S 512GB", marca: "Microsoft", modelo: "Series S", categoria: "consoles", preco: 2299.00, desconto: 11, popular: true,
+  { id: "ps5-slim-digital", nome: "Console PlayStation 5 Slim Edição Digital 1TB", marca: "Sony", modelo: "CFI-2000", categoria: "consoles", preco: 3399.00, desconto: 9, popular: true, destaque: true, // 'id' busca a foto; 'preco' é o menor valor; 'destaque: true' manda pro banner principal
+    specs: ["SSD de 1TB", "Sem leitor de disco", "Saída 4K até 120 fps", "Controle DualSense incluso"] }, // Lista de especificações técnicas exibidas nos detalhes do produto
+  { id: "xbox-series-s", nome: "Console Xbox Series S 512GB", marca: "Microsoft", modelo: "Series S", categoria: "consoles", preco: 2299.00, desconto: 11, popular: true, // 'popular: true' coloca o item na seção de mais buscados
     specs: ["SSD de 512GB", "Jogos em 1440p", "Até 120 fps", "Compacto e silencioso"] },
   { id: "switch-oled", nome: "Console Nintendo Switch OLED 64GB", marca: "Nintendo", modelo: "HEG-001", categoria: "consoles", preco: 2399.00, desconto: 7,
     specs: ["Tela OLED de 7 polegadas", "64GB de armazenamento", "Modo portátil e TV", "Base com porta LAN"] },
@@ -68,7 +60,7 @@ const PRODUTOS_BASE = [
     specs: ["8GB GDDR6", "DLSS 3 e Ray Tracing", "Barramento 128 bits", "Consumo aproximado de 115W"] },
   { id: "rx-7600", nome: "Placa de Vídeo AMD Radeon RX 7600 8GB", marca: "AMD", modelo: "RX 7600", categoria: "placas-de-video", preco: 1549.00, desconto: 12,
     specs: ["8GB GDDR6", "Arquitetura RDNA 3", "Ótima para 1080p", "FSR 3 compatível"] },
-  { id: "rtx-4070-super", nome: "Placa de Vídeo NVIDIA GeForce RTX 4070 SUPER 12GB", marca: "NVIDIA", modelo: "RTX 4070 SUPER", categoria: "placas-de-video", preco: 4299.00, desconto: 8, lancamento: true,
+  { id: "rtx-4070-super", nome: "Placa de Vídeo NVIDIA GeForce RTX 4070 SUPER 12GB", marca: "NVIDIA", modelo: "RTX 4070 SUPER", categoria: "placas-de-video", preco: 4299.00, desconto: 8, lancamento: true, // 'lancamento: true' marca o produto como novidade
     specs: ["12GB GDDR6X", "DLSS 3", "Ideal para 1440p", "Barramento 192 bits"] },
 
   // ---- Processadores ----
@@ -123,7 +115,7 @@ const PRODUTOS_BASE = [
 
   // ---- Controles ----
   { id: "dualsense-ps5", nome: "Controle Sony DualSense PS5 Branco", marca: "Sony", modelo: "CFI-ZCT1W", categoria: "controles", desconto: 12, popular: true, destaque: true,
-    precos: { kabum: 349.90, amazon: 379.90, mercadolivre: 399.00, pichau: 419.90 },
+    precos: { kabum: 349.90, amazon: 379.90, mercadolivre: 399.00, pichau: 419.90 }, // Exemplo de produto com preços manuais fixos por loja (não usa sorteio)
     specs: ["Conexão sem fio Bluetooth", "Gatilhos adaptativos", "Feedback háptico", "Bateria recarregável via USB-C"] },
   { id: "xbox-controller-carbon", nome: "Controle Sem Fio Xbox Carbon Black", marca: "Microsoft", modelo: "Series X|S", categoria: "controles", preco: 399.00, desconto: 10,
     specs: ["Bluetooth e USB-C", "Compatível com PC e Xbox", "Botão de compartilhar", "Usa 2 pilhas AA"] },
@@ -144,111 +136,82 @@ const PRODUTOS_BASE = [
 /* 4. FUNÇÕES AUXILIARES PARA GERAR OS DADOS                     */
 /* ============================================================ */
 
-/* Gerador de números pseudoaleatórios com "semente".
-   Mesma semente = mesmos números. Assim os valores
-   não mudam toda vez que a página é recarregada. */
-function criarGeradorAleatorio(semente) {
-  let estado = semente >>> 0;
-  return function () {
-    estado = (estado + 0x6D2B79F5) >>> 0;
+function criarGeradorAleatorio(semente) { // Cria um gerador de números aleatórios previsível (mesma semente = mesmos números)
+  let estado = semente >>> 0; // Garante que a semente seja um número inteiro positivo
+  return function () { // Retorna a função que será chamada cada vez que precisar de um número
+    estado = (estado + 0x6D2B79F5) >>> 0; // Fórmula matemática (Mulberry32) para embaralhar os bits do número
     let t = estado;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; // Converte o resultado em um decimal entre 0 e 1 (igual ao Math.random)
   };
 }
 
-/* Transforma um texto em um número (usado como semente). */
-function textoParaNumero(texto) {
-  let numero = 0;
-  for (let i = 0; i < texto.length; i++) {
-    numero = (numero * 31 + texto.charCodeAt(i)) >>> 0;
+function textoParaNumero(texto) { // Converte uma string (ex: ID do produto) em um número único para servir de semente de cor
+  let numero = 0; // Acumulador inicial
+  for (let i = 0; i < texto.length; i++) { // Percorre cada letra do texto
+    numero = (numero * 31 + texto.charCodeAt(i)) >>> 0; // Soma o código numérico de cada letra multiplicando por 31
   }
-  return numero;
+  return numero; // Devolve o número final gerado
 }
 
-/* Imagem reserva (SVG), usada enquanto o produto não tiver
-   uma foto na pasta fotos/. Assim não há imagens quebradas. */
-function gerarImagemProduto(produto) {
-  const categoria = CATEGORIAS.find((c) => c.id === produto.categoria);
-  const matiz = (textoParaNumero(produto.id) % 60) + 250; // tons de azul/roxo
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">` +
-    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
-    `<stop offset="0" stop-color="hsl(${matiz},70%,24%)"/>` +
-    `<stop offset="1" stop-color="hsl(${matiz - 40},80%,8%)"/></linearGradient></defs>` +
-    `<rect width="400" height="300" fill="url(#g)"/>` +
-    `<circle cx="200" cy="130" r="82" fill="none" stroke="hsl(${matiz},90%,65%)" stroke-opacity=".55" stroke-width="2"/>` +
-    `<text x="200" y="162" font-size="84" text-anchor="middle">${categoria.icone}</text>` +
-    `<text x="200" y="258" font-size="22" fill="#e9d5ff" text-anchor="middle" ` +
+function gerarImagemProduto(produto) { // Cria uma imagem vetorial (SVG) automática caso a foto real não exista na pasta
+  const categoria = CATEGORIAS.find((c) => c.id === produto.categoria); // Busca o objeto da categoria para pegar o emoji dela
+  const matiz = (textoParaNumero(produto.id) % 60) + 250; // Calcula uma tonalidade de cor entre 250 e 310 (tons de azul e roxo)
+  const svg = // Monta o código XML de uma imagem SVG como texto
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">` + // Define a tela de desenho 400x300
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` + // Cria um degradê diagonal
+    `<stop offset="0" stop-color="hsl(${matiz},70%,24%)"/>` + // Cor inicial do fundo
+    `<stop offset="1" stop-color="hsl(${matiz - 40},80%,8%)"/></linearGradient></defs>` + // Cor final mais escura
+    `<rect width="400" height="300" fill="url(#g)"/>` + // Pinta o retângulo de fundo com o degradê
+    `<circle cx="200" cy="130" r="82" fill="none" stroke="hsl(${matiz},90%,65%)" stroke-opacity=".55" stroke-width="2"/>` + // Desenha um círculo decorativo no centro
+    `<text x="200" y="162" font-size="84" text-anchor="middle">${categoria.icone}</text>` + // Escreve o emoji da categoria no meio
+    `<text x="200" y="258" font-size="22" fill="#e9d5ff" text-anchor="middle" ` + // Escreve o nome da marca embaixo
     `font-family="Arial,sans-serif" font-weight="bold" letter-spacing="3">${produto.marca.toUpperCase()}</text></svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); // Converte o código SVG em uma URL válida para a tag <img>
 }
 
 
 /* ============================================================ */
 /* 5. MONTAGEM DOS PRODUTOS FINAIS                               */
-/* Para cada produto base, cria os preços por loja,              */
-/* o preço anterior e o percentual de desconto.                  */
 /* ============================================================ */
-function montarProduto(base, indice) {
-  const aleatorio = criarGeradorAleatorio(indice * 7919 + 13);
-  let precos;
+function montarProduto(base, indice) { // Recebe cada produto bruto e devolve o objeto completo pronto para o site
+  const aleatorio = criarGeradorAleatorio(indice * 7919 + 13); // Inicia o gerador fixo baseado na posição do produto
+  let precos; // Variável que vai guardar a lista de ofertas nas lojas
 
-  if (base.precos) {
-    // Produto com preços fixos definidos manualmente
-    precos = Object.entries(base.precos).map(([lojaId, preco]) => ({ lojaId, preco }));
-  } else {
-    // Embaralha as lojas e usa de 4 a 6 delas
-    const lojas = [...LOJAS];
-    for (let i = lojas.length - 1; i > 0; i--) {
-      const j = Math.floor(aleatorio() * (i + 1));
-      [lojas[i], lojas[j]] = [lojas[j], lojas[i]];
+  if (base.precos) { // Verifica se o produto já tem preços fixos cadastrados manualmente (ex: DualSense)
+    precos = Object.entries(base.precos).map(([lojaId, preco]) => ({ lojaId, preco })); // Transforma o objeto em lista [{ lojaId, preco }]
+  } else { // Caso contrário, gera preços simulados para várias lojas
+    const lojas = [...LOJAS]; // Faz uma cópia da lista de lojas para não bagunçar a original
+    for (let i = lojas.length - 1; i > 0; i--) { // Algoritmo Fisher-Yates para embaralhar a ordem das lojas
+      const j = Math.floor(aleatorio() * (i + 1)); // Escolhe uma posição aleatória
+      [lojas[i], lojas[j]] = [lojas[j], lojas[i]]; // Troca as duas lojas de lugar
     }
-    const quantidade = 4 + Math.floor(aleatorio() * 3);
-    precos = lojas.slice(0, quantidade).map((loja, posicao) => {
-      if (posicao === 0) return { lojaId: loja.id, preco: base.preco };
-      const valor = base.preco * (1 + posicao * 0.025 + aleatorio() * 0.03);
-      return { lojaId: loja.id, preco: Math.round(valor) - 0.1 };
+    const quantidade = 4 + Math.floor(aleatorio() * 3); // Sorteia se o produto estará disponível em 4, 5 ou 6 lojas
+    precos = lojas.slice(0, quantidade).map((loja, posicao) => { // Pega as lojas sorteadas e calcula um preço para cada uma
+      if (posicao === 0) return { lojaId: loja.id, preco: base.preco }; // A primeira loja fica com o menor preço exato do cadastro
+      const valor = base.preco * (1 + posicao * 0.025 + aleatorio() * 0.03); // As demais lojas recebem acréscimos progressivos (2,5% a 5,5% por posição)
+      return { lojaId: loja.id, preco: Math.round(valor) - 0.1 }; // Arredonda o valor e tira 10 centavos para terminar em ",90"
     });
   }
 
-  precos.sort((a, b) => a.preco - b.preco);
+  precos.sort((a, b) => a.preco - b.preco); // Ordena as ofertas do menor preço para o maior preço
 
-  const menorPreco = precos[0].preco;
-  const maiorPreco = precos[precos.length - 1].preco;
-  const precoAnterior = Math.round(menorPreco / (1 - base.desconto / 100)) - 0.1;
-  const descontoPercentual = Math.round((1 - menorPreco / precoAnterior) * 100);
+  const menorPreco = precos[0].preco; // Pega o primeiro item (mais barato)
+  const maiorPreco = precos[precos.length - 1].preco; // Pega o último item (mais caro)
+  const precoAnterior = Math.round(menorPreco / (1 - base.desconto / 100)) - 0.1; // Calcula o "preço antigo" riscado com base na % de desconto
+  const descontoPercentual = Math.round((1 - menorPreco / precoAnterior) * 100); // Recalcula a % real de desconto após o arredondamento
 
-  return {
+  return { // Retorna o objeto final juntando os dados originais (...base) com todos os cálculos novos
     ...base,
     precos,
     menorPreco,
     maiorPreco,
-    economiaMaxima: maiorPreco - menorPreco,
+    economiaMaxima: maiorPreco - menorPreco, // Diferença em reais entre a loja mais cara e a mais barata
     precoAnterior,
     descontoPercentual,
-    imagem: base.foto || `fotos/${base.id}.jpg`
+    imagem: base.foto || `fotos/${base.id}.jpg` // Define o caminho padrão da foto na pasta 'fotos/'
   };
 }
 
-const PRODUTOS = PRODUTOS_BASE.map(montarProduto);
-
-
-/* ============================================================ */
-/* 6. FOTOS DOS PRODUTOS                                         */
-/* Tenta .jpg, depois .png e .webp. Se não houver foto,          */
-/* mostra a imagem reserva.                                      */
-/* ============================================================ */
-document.addEventListener("error", (evento) => {
-  const img = evento.target;
-  if (!(img instanceof HTMLImageElement)) return;
-  const endereco = img.getAttribute("src");
-  const produto = PRODUTOS.find((p) =>
-    endereco === p.imagem || endereco === `fotos/${p.id}.png` || endereco === `fotos/${p.id}.webp`);
-  if (!produto) return;
-
-  if (endereco.endsWith(".webp")) img.src = gerarImagemProduto(produto);
-  else if (endereco === `fotos/${produto.id}.png`) img.src = `fotos/${produto.id}.webp`;
-  else img.src = `fotos/${produto.id}.png`;
-}, true); // "true": o evento de erro de imagem só é capturado nesta fase
+const PRODUTOS = PRODUTOS_BASE.map(montarProduto); // Executa 'montarProduto' para todos os itens e cria a lista final usada pelo site
