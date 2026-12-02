@@ -2,7 +2,6 @@
 /* DADOS DO GGPRICE                                              */
 /* ------------------------------------------------------------ */
 /* Lojas, categorias e produtos exibidos no site.                */
-/* Fotos: salve em fotos/<id do produto>.jpg (ou .png / .webp).  */
 /* ============================================================ */
 
 
