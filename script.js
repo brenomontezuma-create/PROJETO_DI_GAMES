@@ -1,15 +1,13 @@
-"use strict";
+"use strict"; // Ativa o modo estrito do JS, que evita erros silenciosos e proíbe más práticas (como usar variáveis sem declarar)
 
 /* ============================================================ */
 /* 1. UTILIDADES GERAIS [utilidades]                             */
 /* ============================================================ */
 
-// Atalhos para selecionar elementos da página
-const $ = (seletor, raiz = document) => raiz.querySelector(seletor);
-const $$ = (seletor, raiz = document) => Array.from(raiz.querySelectorAll(seletor));
+const $ = (seletor, raiz = document) => raiz.querySelector(seletor); // Atalho curto para pegar o PRIMEIRO elemento que bate com o seletor CSS
+const $$ = (seletor, raiz = document) => Array.from(raiz.querySelectorAll(seletor)); // Atalho para pegar TODOS os elementos e já transformar em Array
 
-// Nomes das "gavetas" usadas no localStorage
-const CHAVES = {
+const CHAVES = { // Nomes das "gavetas" usadas para salvar dados no localStorage do navegador
   favoritos: "ggprice_favoritos",
   historico: "ggprice_historico",
   alertas: "ggprice_alertas",
@@ -19,32 +17,28 @@ const CHAVES = {
   mensagens: "ggprice_mensagens"
 };
 
-// Lê um valor do localStorage (com proteção contra erros)
-function lerArmazenamento(chave, valorPadrao) {
+function lerArmazenamento(chave, valorPadrao) { // Lê um dado salvo no navegador e converte de texto JSON de volta para objeto/lista
   try {
-    const texto = localStorage.getItem(chave);
-    return texto === null ? valorPadrao : JSON.parse(texto);
+    const texto = localStorage.getItem(chave); // Busca o texto salvo pela chave
+    return texto === null ? valorPadrao : JSON.parse(texto); // Se não existir nada salvo ainda, devolve o valor padrão
   } catch (erro) {
-    return valorPadrao;
+    return valorPadrao; // Evita que o site quebre caso o navegador bloqueie o localStorage
   }
 }
 
-// Grava um valor no localStorage
-function salvarArmazenamento(chave, valor) {
+function salvarArmazenamento(chave, valor) { // Converte um objeto/lista em texto JSON e grava no navegador
   try {
-    localStorage.setItem(chave, JSON.stringify(valor));
+    localStorage.setItem(chave, JSON.stringify(valor)); // Salva no localStorage
   } catch (erro) {
-    mostrarAviso("Não foi possível salvar os dados neste navegador.", "erro");
+    mostrarAviso("Não foi possível salvar os dados neste navegador.", "erro"); // Avisa se o armazenamento estiver cheio ou bloqueado
   }
 }
 
-// Transforma 1899 em "R$ 1.899,00"
-function formatarPreco(valor) {
+function formatarPreco(valor) { // Formata um número (ex: 1899) para o padrão de moeda brasileiro ("R$ 1.899,00")
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-// Evita que texto digitado pelo usuário seja interpretado como HTML
-function escaparHtml(texto) {
+function escaparHtml(texto) { // Proteção contra XSS: neutraliza símbolos HTML (<, >, &, ", ') digitados pelo usuário
   return String(texto)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -53,112 +47,102 @@ function escaparHtml(texto) {
     .replace(/'/g, "&#39;");
 }
 
-// Remove acentos e deixa minúsculo (pesquisa "memoria" acha "Memória")
-function normalizarTexto(texto) {
+function normalizarTexto(texto) { // Remove acentos e deixa tudo em minúsculo para facilitar buscas ("memória" == "memoria")
   return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-function buscarProdutoPorId(id) { return PRODUTOS.find((p) => p.id === id); }
-function buscarLoja(id) { return LOJAS.find((l) => l.id === id); }
-function buscarCategoria(id) { return CATEGORIAS.find((c) => c.id === id); }
+function buscarProdutoPorId(id) { return PRODUTOS.find((p) => p.id === id); } // Encontra um produto completo pelo seu ID
+function buscarLoja(id) { return LOJAS.find((l) => l.id === id); } // Encontra o nome e URL de uma loja pelo ID
+function buscarCategoria(id) { return CATEGORIAS.find((c) => c.id === id); } // Encontra nome e ícone de uma categoria pelo ID
 
-// Monta uma URL de rota: montarUrl("/resultados", {q: "ssd"}) -> "/resultados?q=ssd"
-function montarUrl(caminho, parametros = {}) {
-  const consulta = new URLSearchParams();
+function montarUrl(caminho, parametros = {}) { // Monta rotas com parâmetros na URL (ex: "/resultados?q=ssd&cat=ssds")
+  const consulta = new URLSearchParams(); // Cria o construtor de parâmetros de URL
   Object.entries(parametros).forEach(([chave, valor]) => {
-    if (valor) consulta.set(chave, valor);
+    if (valor) consulta.set(chave, valor); // Só adiciona o parâmetro se ele não estiver vazio
   });
   const texto = consulta.toString();
-  return texto ? `${caminho}?${texto}` : caminho;
+  return texto ? `${caminho}?${texto}` : caminho; // Junta o caminho com os parâmetros se existirem
 }
 
-// Mensagem temporária no canto da tela (também lida por leitores de tela)
-function mostrarAviso(mensagem, tipo = "info") {
-  const aviso = document.createElement("div");
-  aviso.className = `aviso aviso--${tipo}`;
-  aviso.textContent = mensagem;
-  $("#avisos").appendChild(aviso);
-  setTimeout(() => aviso.remove(), 4500);
+function mostrarAviso(mensagem, tipo = "info") { // Cria e exibe uma notificação flutuante (toast) no canto da tela por 4,5 segundos
+  const aviso = document.createElement("div"); // Cria a div da notificação
+  aviso.className = `aviso aviso--${tipo}`; // Aplica a cor conforme o tipo ('info', 'sucesso' ou 'erro')
+  aviso.textContent = mensagem; // Define o texto seguro
+  $("#avisos").appendChild(aviso); // Insere na área de avisos do HTML
+  setTimeout(() => aviso.remove(), 4500); // Remove automaticamente após 4,5 segundos
 }
 
-// Preferências do usuário (tema, tamanho da fonte, ordenação padrão)
-const CONFIG_PADRAO = { tema: "dark", fonte: 100, ordenacao: "menor-preco" };
-function lerConfig() { return { ...CONFIG_PADRAO, ...lerArmazenamento(CHAVES.config, {}) }; }
-function salvarConfig(parcial) { salvarArmazenamento(CHAVES.config, { ...lerConfig(), ...parcial }); }
+const CONFIG_PADRAO = { tema: "dark", fonte: 100, ordenacao: "menor-preco" }; // Configurações iniciais padrão do usuário
+function lerConfig() { return { ...CONFIG_PADRAO, ...lerArmazenamento(CHAVES.config, {}) }; } // Junta o padrão com o que o usuário já salvou
+function salvarConfig(parcial) { salvarArmazenamento(CHAVES.config, { ...lerConfig(), ...parcial }); } // Atualiza apenas a configuração alterada
 
 
 /* ============================================================ */
 /* 2. ROTEADOR (NAVEGAÇÃO ENTRE PÁGINAS) [roteador]              */
 /* ============================================================ */
-const PAGINAS = ["home", "resultados", "categorias", "produto", "ofertas", "favoritos", "alertas", "login", "perfil", "contato"];
+const PAGINAS = ["home", "resultados", "categorias", "produto", "ofertas", "favoritos", "alertas", "login", "perfil", "contato"]; // Lista de todas as telas válidas da SPA
 
-const TITULOS = {
+const TITULOS = { // Títulos que aparecem na aba do navegador conforme a página aberta
   home: "Comparador de preços gamer", resultados: "Comparar preços", categorias: "Categorias",
   produto: "Produto", ofertas: "Ofertas", favoritos: "Favoritos", alertas: "Alertas de preço",
   login: "Entrar ou cadastrar", perfil: "Meu perfil", contato: "Contato"
 };
 
-// Lê o endereço atual. Ex.: "#/resultados?q=ssd" -> { pagina: "resultados", consulta: {q: "ssd"} }
-function lerRota() {
-  const hash = location.hash.replace(/^#\/?/, "");
-  const [caminho, textoConsulta = ""] = hash.split("?");
-  const [pagina, ...resto] = caminho.split("/");
+function lerRota() { // Lê a hash da URL (ex: "#/produto/rtx-4060") e separa página, parâmetro e filtros
+  const hash = location.hash.replace(/^#\/?/, ""); // Remove o "#/" do início
+  const [caminho, textoConsulta = ""] = hash.split("?"); // Separa o caminho dos parâmetros após "?"
+  const [pagina, ...resto] = caminho.split("/"); // Separa o nome da página do ID (ex: "produto" e "rtx-4060")
   return { pagina: pagina || "home", parametro: resto.join("/"), consulta: new URLSearchParams(textoConsulta) };
 }
 
-// Vai para outra rota. Se já estamos nela, apenas redesenha.
-function navegar(destino) {
+function navegar(destino) { // Muda a URL para navegar entre telas sem recarregar a página
   if (location.hash === "#" + destino) {
-    renderizarRota();
+    renderizarRota(); // Se já estiver na mesma rota, apenas redesenha o conteúdo
   } else {
-    location.hash = destino;
+    location.hash = destino; // Altera o hash da URL, o que dispara o evento 'hashchange'
   }
 }
 
-// Chama a função que desenha cada página
-function executarRenderizador(rota) {
+function executarRenderizador(rota) { // Mapeia cada nome de página para a função que desenha seu conteúdo na tela
   const renderizadores = {
     home: renderizarHome, resultados: renderizarResultados, categorias: renderizarCategorias,
     produto: renderizarProduto, ofertas: renderizarOfertas, favoritos: renderizarFavoritos,
     alertas: renderizarAlertas, login: renderizarLogin, perfil: renderizarPerfil, contato: () => {}
   };
-  const pagina = PAGINAS.includes(rota.pagina) ? rota.pagina : "home";
-  renderizadores[pagina](rota);
+  const pagina = PAGINAS.includes(rota.pagina) ? rota.pagina : "home"; // Se a rota não existir, cai na 'home'
+  renderizadores[pagina](rota); // Executa a função correspondente
 }
 
-// Redesenha a página atual sem rolar a tela (usado após favoritar, etc.)
-function atualizarPaginaAtual() {
+function atualizarPaginaAtual() { // Redesenha a tela atual sem rolar para o topo (usado ao favoritar ou remover alerta)
   executarRenderizador(lerRota());
 }
 
-// Mostra a página correta quando o endereço muda
-function renderizarRota() {
+function renderizarRota() { // Controla a troca de telas: esconde as antigas, mostra a atual e atualiza o menu
   const rota = lerRota();
   const pagina = PAGINAS.includes(rota.pagina) ? rota.pagina : "home";
 
-  $$(".pagina").forEach((secao) => { secao.hidden = secao.id !== "pagina-" + pagina; });
-  $$("[data-pagina]").forEach((link) => {
+  $$(".pagina").forEach((secao) => { secao.hidden = secao.id !== "pagina-" + pagina; }); // Esconde todas as <section> exceto a da página ativa
+  $$("[data-pagina]").forEach((link) => { // Destaca o link ativo no menu superior
     if (link.dataset.pagina === pagina || (pagina === "perfil" && link.dataset.pagina === "login")) {
-      link.setAttribute("aria-current", "page");
+      link.setAttribute("aria-current", "page"); // Atributo que o CSS usa para marcar a borda do item ativo
     } else {
       link.removeAttribute("aria-current");
     }
   });
 
-  fecharMenuMobile();
-  executarRenderizador(rota);
-  document.title = `${TITULOS[pagina]} — GGPRICE`;
-  window.scrollTo(0, 0);
-  $("#conteudo").focus({ preventScroll: true }); // leitores de tela percebem a troca de página
+  fecharMenuMobile(); // Fecha o menu hambúrguer caso estivesse aberto no celular
+  executarRenderizador(rota); // Monta o conteúdo da nova página
+  document.title = `${TITULOS[pagina]} — GGPRICE`; // Atualiza o título da aba do navegador
+  window.scrollTo(0, 0); // Rola a página de volta para o topo
+  $("#conteudo").focus({ preventScroll: true }); // Move o foco para o conteúdo principal (acessibilidade)
 }
 
-// Menu do celular
-function alternarMenuMobile() {
+function alternarMenuMobile() { // Abre ou fecha o menu no celular ao clicar no botão ☰
   const botao = $("#botaoMenu");
   const aberto = $("#menuPrincipal").classList.toggle("menu--aberto");
   botao.setAttribute("aria-expanded", String(aberto));
 }
-function fecharMenuMobile() {
+function fecharMenuMobile() { // Garante que o menu mobile fique fechado
   $("#menuPrincipal").classList.remove("menu--aberto");
   $("#botaoMenu").setAttribute("aria-expanded", "false");
 }
@@ -168,35 +152,32 @@ function fecharMenuMobile() {
 /* 3. PESQUISA DE PRODUTOS [busca]                               */
 /* ============================================================ */
 
-// Procura produtos cujo nome, marca, modelo ou categoria contenham TODAS as palavras digitadas
-function buscarProdutos(termo, categoria = "") {
-  const palavras = normalizarTexto(termo).split(/\s+/).filter(Boolean);
+function buscarProdutos(termo, categoria = "") { // Filtra os produtos que contêm TODAS as palavras digitadas e batem com a categoria
+  const palavras = normalizarTexto(termo).split(/\s+/).filter(Boolean); // Divide a busca por espaços (ex: ["rtx", "4060"])
   return PRODUTOS.filter((produto) => {
     const nomeCategoria = buscarCategoria(produto.categoria).nome;
-    const texto = normalizarTexto(`${produto.nome} ${produto.marca} ${produto.modelo} ${nomeCategoria}`);
-    const combinaTexto = palavras.every((palavra) => texto.includes(palavra));
-    const combinaCategoria = !categoria || produto.categoria === categoria;
+    const texto = normalizarTexto(`${produto.nome} ${produto.marca} ${produto.modelo} ${nomeCategoria}`); // Junta tudo em um texto pesquisável
+    const combinaTexto = palavras.every((palavra) => texto.includes(palavra)); // Exige que todas as palavras estejam presentes
+    const combinaCategoria = !categoria || produto.categoria === categoria; // Verifica o filtro de categoria
     return combinaTexto && combinaCategoria;
   });
 }
 
-// Executado quando qualquer formulário de pesquisa é enviado
-function tratarEnvioPesquisa(evento) {
-  evento.preventDefault();
-  const campo = $("input[type='search']", evento.currentTarget);
-  const termo = campo.value.trim();
+function tratarEnvioPesquisa(evento) { // Captura o envio dos formulários de busca, salva no histórico e abre a tela de resultados
+  evento.preventDefault(); // Impede o navegador de recarregar a página ao enviar o <form>
+  const campo = $("input[type='search']", evento.currentTarget); // Pega o input dentro do formulário enviado
+  const termo = campo.value.trim(); // Remove espaços sobrando nas pontas
 
-  if (!termo) {
+  if (!termo) { // Se o campo estiver vazio, avisa e foca nele
     mostrarAviso("Digite o nome de um produto para pesquisar.", "erro");
     campo.focus();
     return;
   }
-  salvarPesquisaNoHistorico(termo);
-  navegar(montarUrl("/resultados", { q: termo }));
+  salvarPesquisaNoHistorico(termo); // Salva o termo nas pesquisas recentes
+  navegar(montarUrl("/resultados", { q: termo })); // Redireciona para #/resultados?q=termo
 }
 
-// Preenche a lista de sugestões do campo de pesquisa (<datalist>)
-function preencherSugestoes() {
+function preencherSugestoes() { // Popula o <datalist> com os nomes de todos os produtos para autocompletar na digitação
   $("#sugestoesProdutos").innerHTML = PRODUTOS.map((p) => `<option value="${escaparHtml(p.nome)}"></option>`).join("");
 }
 
@@ -205,27 +186,25 @@ function preencherSugestoes() {
 /* 4. FILTROS E ORDENAÇÃO [filtros]                              */
 /* ============================================================ */
 
-// Devolve uma NOVA lista ordenada pelo critério escolhido
-function ordenarProdutos(lista, ordem) {
+function ordenarProdutos(lista, ordem) { // Retorna uma cópia ordenada da lista conforme o critério escolhido no <select>
   const criterios = {
-    "menor-preco": (a, b) => a.menorPreco - b.menorPreco,
-    "maior-preco": (a, b) => b.menorPreco - a.menorPreco,
-    "maior-desconto": (a, b) => b.descontoPercentual - a.descontoPercentual,
-    "maior-economia": (a, b) => b.economiaMaxima - a.economiaMaxima,
-    "nome": (a, b) => a.nome.localeCompare(b.nome, "pt-BR")
+    "menor-preco": (a, b) => a.menorPreco - b.menorPreco, // Ordem crescente de preço
+    "maior-preco": (a, b) => b.menorPreco - a.menorPreco, // Ordem decrescente de preço
+    "maior-desconto": (a, b) => b.descontoPercentual - a.descontoPercentual, // Maior % de desconto primeiro
+    "maior-economia": (a, b) => b.economiaMaxima - a.economiaMaxima, // Maior diferença em R$ entre lojas primeiro
+    "nome": (a, b) => a.nome.localeCompare(b.nome, "pt-BR") // Ordem alfabética A-Z considerando acentos
   };
-  return [...lista].sort(criterios[ordem] || criterios["menor-preco"]);
+  return [...lista].sort(criterios[ordem] || criterios["menor-preco"]); // '[...lista]' evita alterar a ordem da lista original
 }
 
-// Coloca as categorias dentro de um <select>
-function preencherSelectCategorias(select, selecionada = "") {
+function preencherSelectCategorias(select, selecionada = "") { // Preenche os menus <select> com todas as categorias do site
   select.innerHTML =
     `<option value="">Todas as categorias</option>` +
     CATEGORIAS.map((c) => `<option value="${c.id}">${c.nome}</option>`).join("");
-  select.value = selecionada;
+  select.value = selecionada; // Mantém selecionada a categoria que já estava filtrada
 }
 
-function aplicarFiltrosResultados() {
+function aplicarFiltrosResultados() { // Atualiza a URL da página de resultados quando o usuário muda categoria ou ordenação
   const termo = lerRota().consulta.get("q") || "";
   navegar(montarUrl("/resultados", {
     q: termo,
@@ -234,7 +213,7 @@ function aplicarFiltrosResultados() {
   }));
 }
 
-function aplicarFiltrosOfertas() {
+function aplicarFiltrosOfertas() { // Atualiza a URL da página de ofertas quando o usuário muda categoria ou ordenação
   navegar(montarUrl("/ofertas", {
     cat: $("#filtroCategoriaOfertas").value,
     ordem: $("#ordemOfertas").value
@@ -244,10 +223,9 @@ function aplicarFiltrosOfertas() {
 
 /* ============================================================ */
 /* 5. CARDS DE PRODUTO [cards]                                   */
-/* Gera o HTML de um card (usado em quase todas as páginas).     */
 /* ============================================================ */
-function criarCardProduto(produto) {
-  const loja = buscarLoja(produto.precos[0].lojaId);
+function criarCardProduto(produto) { // Monta o HTML padrão de um card de produto usado nas vitrines
+  const loja = buscarLoja(produto.precos[0].lojaId); // Pega a loja mais barata (posição 0, pois já está ordenado)
   const categoria = buscarCategoria(produto.categoria);
   const nome = escaparHtml(produto.nome);
 
@@ -274,12 +252,12 @@ function criarCardProduto(produto) {
     </article>`;
 }
 
-function criarGradeProdutos(lista) {
+function criarGradeProdutos(lista) { // Converte uma lista de produtos em vários cards HTML juntos
   return lista.map(criarCardProduto).join("");
 }
 
-function criarCardCategoria(categoria, atual = false) {
-  const quantidade = PRODUTOS.filter((p) => p.categoria === categoria.id).length;
+function criarCardCategoria(categoria, atual = false) { // Monta o botão/card de uma categoria com ícone e contagem de produtos
+  const quantidade = PRODUTOS.filter((p) => p.categoria === categoria.id).length; // Conta quantos itens existem nessa categoria
   return `
     <a class="card-categoria" href="#/categorias?cat=${categoria.id}" ${atual ? 'aria-current="true"' : ""}>
       <span class="card-categoria__icone" aria-hidden="true">${categoria.icone}</span>
@@ -293,13 +271,11 @@ function criarCardCategoria(categoria, atual = false) {
 /* 6. IDENTIFICAÇÃO DO MENOR PREÇO [menorpreco]                  */
 /* ============================================================ */
 
-// Percorre as ofertas e devolve a de menor valor
-function identificarMenorOferta(produto) {
+function identificarMenorOferta(produto) { // Percorre as lojas do produto e devolve a oferta com o menor preço
   return produto.precos.reduce((menor, oferta) => (oferta.preco < menor.preco ? oferta : menor));
 }
 
-// Quanto uma oferta custa a mais que a menor (em R$ e em %)
-function calcularDiferenca(preco, menorPreco) {
+function calcularDiferenca(preco, menorPreco) { // Calcula quanto uma oferta custa a mais que a mais barata (em R$ e em %)
   const valor = preco - menorPreco;
   return { valor, percentual: menorPreco > 0 ? (valor / menorPreco) * 100 : 0 };
 }
@@ -309,18 +285,17 @@ function calcularDiferenca(preco, menorPreco) {
 /* 7. COMPARAÇÃO DE PREÇOS [comparacao]                          */
 /* ============================================================ */
 
-// Tabela com uma linha por loja. A menor oferta recebe o selo "MENOR PREÇO".
-function criarTabelaComparacao(produto) {
+function criarTabelaComparacao(produto) { // Gera a tabela HTML comparando todas as lojas do produto do menor ao maior preço
   const menor = identificarMenorOferta(produto);
   const ofertasOrdenadas = [...produto.precos].sort((a, b) => a.preco - b.preco);
   const nome = escaparHtml(produto.nome);
 
-  const linhas = ofertasOrdenadas.map((oferta) => {
+  const linhas = ofertasOrdenadas.map((oferta) => { // Cria uma linha <tr> para cada loja
     const loja = buscarLoja(oferta.lojaId);
-    const ehMenor = oferta.lojaId === menor.lojaId;
+    const ehMenor = oferta.lojaId === menor.lojaId; // Verifica se esta linha é a do menor preço
     const diferenca = calcularDiferenca(oferta.preco, menor.preco);
     const textoDiferenca = ehMenor
-      ? "—"
+      ? "—" // A mais barata não tem diferença para ela mesma
       : `+ ${formatarPreco(diferenca.valor)} (+${diferenca.percentual.toFixed(1).replace(".", ",")}%)`;
 
     return `
@@ -353,8 +328,7 @@ function criarTabelaComparacao(produto) {
     </div>`;
 }
 
-// Item da página de resultados: imagem + informações + tabela de comparação
-function criarResultadoComparacao(produto) {
+function criarResultadoComparacao(produto) { // Monta o bloco completo de cada item na página de resultados (foto + specs + tabela)
   const nome = escaparHtml(produto.nome);
   const economia = produto.economiaMaxima;
   return `
@@ -381,12 +355,11 @@ function criarResultadoComparacao(produto) {
 
 /* ============================================================ */
 /* 8. SISTEMA DE FAVORITOS [favoritos]                           */
-/* Salva só os IDs dos produtos favoritos no localStorage.       */
 /* ============================================================ */
-function lerFavoritos() { return lerArmazenamento(CHAVES.favoritos, []); }
-function ehFavorito(id) { return lerFavoritos().includes(id); }
+function lerFavoritos() { return lerArmazenamento(CHAVES.favoritos, []); } // Retorna a lista de IDs favoritados no localStorage
+function ehFavorito(id) { return lerFavoritos().includes(id); } // Verifica se um produto específico está favoritado
 
-function criarBotaoFavorito(produto, comTexto) {
+function criarBotaoFavorito(produto, comTexto) { // Cria o botão de coração (apenas ícone nos cards ou ícone + texto na página do produto)
   const ativo = ehFavorito(produto.id);
   return `
     <button type="button" class="botao ${comTexto ? "" : "botao--icone"} botao-favorito" data-favorito="${produto.id}"
@@ -396,39 +369,38 @@ function criarBotaoFavorito(produto, comTexto) {
     </button>`;
 }
 
-function alternarFavorito(id) {
+function alternarFavorito(id) { // Adiciona ou remove o ID do produto nos favoritos e atualiza a tela
   const favoritos = lerFavoritos();
   const produto = buscarProdutoPorId(id);
   if (favoritos.includes(id)) {
-    salvarArmazenamento(CHAVES.favoritos, favoritos.filter((f) => f !== id));
+    salvarArmazenamento(CHAVES.favoritos, favoritos.filter((f) => f !== id)); // Remove o ID da lista
     mostrarAviso(`Removido dos favoritos: ${produto.nome}`);
   } else {
-    salvarArmazenamento(CHAVES.favoritos, [...favoritos, id]);
+    salvarArmazenamento(CHAVES.favoritos, [...favoritos, id]); // Adiciona o ID na lista
     mostrarAviso(`Adicionado aos favoritos: ${produto.nome}`, "sucesso");
   }
-  atualizarBotoesFavorito();
+  atualizarBotoesFavorito(); // Atualiza todos os corações e o contador do menu
   const pagina = lerRota().pagina;
-  if (pagina === "favoritos" || pagina === "perfil") atualizarPaginaAtual();
+  if (pagina === "favoritos" || pagina === "perfil") atualizarPaginaAtual(); // Se estiver na aba favoritos/perfil, remove o card na hora
 }
 
-// Atualiza o ícone/estado de TODOS os botões de favorito e o contador do menu
-function atualizarBotoesFavorito() {
+function atualizarBotoesFavorito() { // Sincroniza o estado visual de todos os botões de favorito e o número no cabeçalho
   $$("[data-favorito]").forEach((botao) => {
     const ativo = ehFavorito(botao.dataset.favorito);
     botao.setAttribute("aria-pressed", String(ativo));
     const icone = $(".botao-favorito__icone", botao);
     const texto = $(".botao-favorito__texto", botao);
-    if (icone) icone.textContent = ativo ? "♥" : "♡";
+    if (icone) icone.textContent = ativo ? "♥" : "♡"; // Coração cheio se ativo, vazio se não
     if (texto) texto.textContent = ativo ? "Favoritado" : "Favoritar";
   });
   const total = lerFavoritos().length;
   const contador = $("#contadorFavoritos");
-  contador.textContent = total;
+  contador.textContent = total; // Atualiza o número no badge do menu superior
   contador.setAttribute("aria-label", `${total} ${total === 1 ? "favorito" : "favoritos"}`);
 }
 
-function renderizarFavoritos() {
-  const produtos = lerFavoritos().map(buscarProdutoPorId).filter(Boolean);
+function renderizarFavoritos() { // Desenha a página #/favoritos com os produtos salvos
+  const produtos = lerFavoritos().map(buscarProdutoPorId).filter(Boolean); // Converte os IDs salvos nos objetos completos dos produtos
   $("#gradeFavoritos").innerHTML = produtos.length
     ? criarGradeProdutos(produtos)
     : `<div class="vazio" style="grid-column:1/-1">
@@ -441,28 +413,27 @@ function renderizarFavoritos() {
 /* ============================================================ */
 /* 9. HISTÓRICO DE PESQUISAS [historico]                         */
 /* ============================================================ */
-function lerHistorico() { return lerArmazenamento(CHAVES.historico, []); }
+function lerHistorico() { return lerArmazenamento(CHAVES.historico, []); } // Lê os últimos termos pesquisados
 
-// Guarda as 10 últimas pesquisas, sem repetir
-function salvarPesquisaNoHistorico(termo) {
-  const historico = lerHistorico().filter((t) => normalizarTexto(t) !== normalizarTexto(termo));
-  historico.unshift(termo);
-  salvarArmazenamento(CHAVES.historico, historico.slice(0, 10));
+function salvarPesquisaNoHistorico(termo) { // Salva o termo no topo da lista (máximo de 10 itens sem repetir)
+  const historico = lerHistorico().filter((t) => normalizarTexto(t) !== normalizarTexto(termo)); // Remove duplicata se já existia
+  historico.unshift(termo); // Coloca o termo mais recente na primeira posição
+  salvarArmazenamento(CHAVES.historico, historico.slice(0, 10)); // Mantém apenas os 10 primeiros
 }
 
-function limparHistorico() {
+function limparHistorico() { // Apaga todo o histórico de busca do navegador
   salvarArmazenamento(CHAVES.historico, []);
   mostrarAviso("Histórico de pesquisas apagado.");
   atualizarPaginaAtual();
 }
 
-function criarChipsHistorico() {
+function criarChipsHistorico() { // Transforma cada termo salvo em uma tag clicável (chip)
   return lerHistorico().map((termo) =>
     `<li><a class="chip" href="#/resultados?q=${encodeURIComponent(termo)}">${escaparHtml(termo)}</a></li>`
   ).join("");
 }
 
-function renderizarPesquisasRecentes() {
+function renderizarPesquisasRecentes() { // Mostra ou esconde a barra de pesquisas recentes abaixo da busca na home
   const historico = lerHistorico();
   $("#pesquisasRecentesHome").hidden = historico.length === 0;
   $("#listaPesquisasRecentes").innerHTML = criarChipsHistorico();
@@ -471,19 +442,16 @@ function renderizarPesquisasRecentes() {
 
 /* ============================================================ */
 /* 10. ALERTAS DE PREÇO [alertas]                                */
-/* Sem servidor: os alertas ficam no localStorage e a            */
-/* "notificação" é uma mensagem exibida na própria página.       */
 /* ============================================================ */
-function lerAlertas() { return lerArmazenamento(CHAVES.alertas, []); }
+function lerAlertas() { return lerArmazenamento(CHAVES.alertas, []); } // Lê os alertas de preço salvos no localStorage
 
-// Descobre se o preço desejado já foi atingido
-function calcularStatusAlerta(alerta) {
+function calcularStatusAlerta(alerta) { // Compara o preço desejado pelo usuário com o menor preço atual do produto
   const produto = buscarProdutoPorId(alerta.produtoId);
   const precoAtual = produto.menorPreco;
-  return { produto, precoAtual, atingido: precoAtual <= alerta.precoDesejado };
+  return { produto, precoAtual, atingido: precoAtual <= alerta.precoDesejado }; // 'atingido' vira true se o preço baixou até o alvo
 }
 
-function criarListaAlertas(alertas, comAcoes) {
+function criarListaAlertas(alertas, comAcoes) { // Gera os cards dos alertas cadastrados com selo de status e botão de remover
   if (!alertas.length) {
     return `<div class="vazio"><p>Nenhum alerta cadastrado.</p>${comAcoes ? "" : '<a class="botao" href="#/alertas">Criar alerta</a>'}</div>`;
   }
@@ -508,12 +476,12 @@ function criarListaAlertas(alertas, comAcoes) {
   }).join("");
 }
 
-function atualizarPrecoAtualDoFormulario() {
+function atualizarPrecoAtualDoFormulario() { // Mostra o menor preço atual do produto selecionado no formulário de alerta
   const produto = buscarProdutoPorId($("#alertaProduto").value);
   $("#alertaPrecoAtual").textContent = produto ? formatarPreco(produto.menorPreco) : "—";
 }
 
-function criarAlerta(evento) {
+function criarAlerta(evento) { // Valida o formulário e salva um novo alerta de preço no localStorage
   evento.preventDefault();
   const formulario = evento.currentTarget;
   limparErros(formulario);
@@ -527,21 +495,21 @@ function criarAlerta(evento) {
   if (produto) {
     if (Number.isNaN(preco) || preco <= 0) {
       definirErro(campoPreco, "Informe um preço desejado maior que zero.");
-    } else if (preco >= produto.menorPreco) {
+    } else if (preco >= produto.menorPreco) { // Só faz sentido criar alerta para um valor MENOR que o preço atual
       definirErro(campoPreco, `O preço desejado deve ser menor que o preço atual (${formatarPreco(produto.menorPreco)}).`);
     }
   }
   if (formulario.querySelector('[aria-invalid="true"]')) { focarPrimeiroErro(formulario); return; }
 
   const alertas = lerAlertas();
-  alertas.push({ id: "a" + Date.now(), produtoId: produto.id, precoDesejado: preco, criadoEm: new Date().toISOString() });
+  alertas.push({ id: "a" + Date.now(), produtoId: produto.id, precoDesejado: preco, criadoEm: new Date().toISOString() }); // Usa Date.now() para gerar ID único
   salvarArmazenamento(CHAVES.alertas, alertas);
   campoPreco.value = "";
   mostrarAviso(`Alerta criado para ${produto.nome}: ${formatarPreco(preco)}.`, "sucesso");
-  renderizarAlertas(lerRota());
+  renderizarAlertas(lerRota()); // Atualiza a lista na tela
 }
 
-function removerAlerta(idAlerta) {
+function removerAlerta(idAlerta) { // Exclui um alerta pelo ID e atualiza a tela
   salvarArmazenamento(CHAVES.alertas, lerAlertas().filter((a) => a.id !== idAlerta));
   mostrarAviso("Alerta removido.");
   atualizarPaginaAtual();
@@ -550,15 +518,11 @@ function removerAlerta(idAlerta) {
 
 /* ============================================================ */
 /* 11. LOGIN E CADASTRO [login]                                  */
-/* ATENÇÃO: isto NÃO é um sistema seguro. Os dados ficam no      */
-/* navegador e o "hash" abaixo é apenas ilustrativo.             */
-/* Em um site real, a autenticação é feita por um servidor.      */
 /* ============================================================ */
-function lerUsuarios() { return lerArmazenamento(CHAVES.usuarios, []); }
-function lerSessao() { return lerArmazenamento(CHAVES.sessao, null); }
+function lerUsuarios() { return lerArmazenamento(CHAVES.usuarios, []); } // Lê a lista de contas cadastradas no navegador
+function lerSessao() { return lerArmazenamento(CHAVES.sessao, null); } // Lê qual usuário está logado no momento
 
-// Transforma a senha em um código (NÃO é criptografia segura)
-function gerarHashSenha(texto) {
+function gerarHashSenha(texto) { // Embaralha a senha em um código hexadecimal (simulação educativa para não salvar texto puro)
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
   for (let i = 0; i < texto.length; i++) {
     const c = texto.charCodeAt(i);
@@ -570,9 +534,9 @@ function gerarHashSenha(texto) {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
 }
 
-function emailValido(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email); }
+function emailValido(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email); } // Verifica com Regex se o texto tem formato de e-mail
 
-function cadastrarUsuario(evento) {
+function cadastrarUsuario(evento) { // Valida os dados de cadastro, cria a conta e já faz login automático
   evento.preventDefault();
   const formulario = evento.currentTarget;
   limparErros(formulario);
@@ -591,15 +555,15 @@ function cadastrarUsuario(evento) {
 
   const usuarios = lerUsuarios();
   usuarios.push({ nome, email, senhaHash: gerarHashSenha(campoSenha.value), criadoEm: new Date().toISOString() });
-  salvarArmazenamento(CHAVES.usuarios, usuarios);
-  salvarArmazenamento(CHAVES.sessao, { nome, email });
+  salvarArmazenamento(CHAVES.usuarios, usuarios); // Grava o novo usuário
+  salvarArmazenamento(CHAVES.sessao, { nome, email }); // Inicia a sessão logada
   formulario.reset();
-  atualizarMenuConta();
+  atualizarMenuConta(); // Troca "Entrar" por "Olá, Nome"
   mostrarAviso(`Conta criada! Bem-vindo(a), ${nome}.`, "sucesso");
-  navegar("/perfil");
+  navegar("/perfil"); // Leva para a página de perfil
 }
 
-function entrarNaConta(evento) {
+function entrarNaConta(evento) { // Verifica e-mail e senha salvos no localStorage e autentica o usuário
   evento.preventDefault();
   const formulario = evento.currentTarget;
   limparErros(formulario);
@@ -624,7 +588,7 @@ function entrarNaConta(evento) {
   navegar("/perfil");
 }
 
-function recuperarSenha(evento) {
+function recuperarSenha(evento) { // Valida o e-mail no painel de recuperação e exibe aviso informativo
   evento.preventDefault();
   const formulario = evento.currentTarget;
   limparErros(formulario);
@@ -634,23 +598,21 @@ function recuperarSenha(evento) {
   formulario.reset();
 }
 
-function sairDaConta() {
+function sairDaConta() { // Encerra a sessão removendo-a do localStorage e volta para a home
   localStorage.removeItem(CHAVES.sessao);
   atualizarMenuConta();
   mostrarAviso("Você saiu da conta.");
   navegar("/home");
 }
 
-// Troca "Entrar" por "Olá, Nome" no menu
-function atualizarMenuConta() {
+function atualizarMenuConta() { // Atualiza o botão do menu superior entre "Entrar" e "Olá, PrimeiroNome"
   const sessao = lerSessao();
   const link = $("#linkConta");
   link.textContent = sessao ? `Olá, ${sessao.nome.split(" ")[0]}` : "Entrar";
   link.setAttribute("href", sessao ? "#/perfil" : "#/login");
 }
 
-// Alterna entre as abas Entrar / Cadastrar / Recuperar
-function mostrarAba(nome) {
+function mostrarAba(nome) { // Alterna entre os painéis "entrar", "cadastrar" e "recuperar" dentro da tela de login
   ["entrar", "cadastrar", "recuperar"].forEach((aba) => { $(`#painel-${aba}`).hidden = aba !== nome; });
   ["entrar", "cadastrar"].forEach((aba) => {
     const botao = $(`#aba-${aba}`);
@@ -659,15 +621,15 @@ function mostrarAba(nome) {
   });
 }
 
-function renderizarLogin(rota) {
+function renderizarLogin(rota) { // Abre a aba correta ao entrar na tela de login
   mostrarAba(rota.consulta.get("aba") || "entrar");
 }
 
-function renderizarPerfil() {
+function renderizarPerfil() { // Monta toda a página de perfil reunindo favoritos, alertas, histórico e preferências
   const sessao = lerSessao();
   const alvo = $("#conteudoPerfil");
 
-  if (!sessao) {
+  if (!sessao) { // Se não houver usuário logado, exibe aviso pedindo para entrar
     alvo.innerHTML = `
       <div class="vazio" style="margin-top:2rem">
         <h1 class="pagina__titulo" style="margin-top:0">Meu perfil</h1>
@@ -739,7 +701,7 @@ function renderizarPerfil() {
     </section>`;
 }
 
-function salvarPreferencia(campo) {
+function salvarPreferencia(campo) { // Salva tema, fonte ou ordenação alterados dentro da página de perfil
   const tipo = campo.dataset.preferencia;
   if (tipo === "tema") aplicarTema(campo.value);
   if (tipo === "fonte") aplicarTamanhoFonte(parseFloat(campo.value));
@@ -750,10 +712,8 @@ function salvarPreferencia(campo) {
 
 /* ============================================================ */
 /* 12. ALTERNÂNCIA DE TEMAS (CLARO/ESCURO) [temas]               */
-/* O tema é um atributo no <html>: data-theme="dark" ou "light". */
-/* O CSS troca as cores a partir dele (veja style.css, seção 13).*/
 /* ============================================================ */
-function aplicarTema(tema) {
+function aplicarTema(tema) { // Muda o atributo data-theme no <html> (que altera as variáveis de cor no CSS) e troca o ícone sol/lua
   document.documentElement.setAttribute("data-theme", tema);
   salvarConfig({ tema });
   const botao = $("#botaoTema");
@@ -763,27 +723,25 @@ function aplicarTema(tema) {
   $("#iconeTema").textContent = claro ? "☾" : "☀";
 }
 
-function alternarTema() {
+function alternarTema() { // Inverte entre modo escuro e modo claro ao clicar no botão do cabeçalho
   aplicarTema(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
 }
 
 
 /* ============================================================ */
 /* 13. ACESSIBILIDADE (TAMANHO DA FONTE) [acessibilidade]       */
-/* Todo o CSS usa "rem", então mudar o tamanho da fonte do       */
-/* <html> aumenta/diminui o site inteiro proporcionalmente.      */
 /* ============================================================ */
-const TAMANHOS_FONTE = [87.5, 100, 112.5, 125, 150];
+const TAMANHOS_FONTE = [87.5, 100, 112.5, 125, 150]; // Escalas permitidas de tamanho da fonte (%)
 
-function aplicarTamanhoFonte(porcentagem) {
+function aplicarTamanhoFonte(porcentagem) { // Altera o font-size raiz do <html>; como o CSS usa 'rem', tudo escala junto
   document.documentElement.style.fontSize = porcentagem + "%";
   salvarConfig({ fonte: porcentagem });
   const indice = TAMANHOS_FONTE.indexOf(porcentagem);
-  $("#botaoFonteMenos").disabled = indice <= 0;
-  $("#botaoFonteMais").disabled = indice >= TAMANHOS_FONTE.length - 1;
+  $("#botaoFonteMenos").disabled = indice <= 0; // Desativa o botão A- se já estiver no mínimo
+  $("#botaoFonteMais").disabled = indice >= TAMANHOS_FONTE.length - 1; // Desativa o botão A+ se já estiver no máximo
 }
 
-function mudarTamanhoFonte(passo) {
+function mudarTamanhoFonte(passo) { // Avança (+1) ou recua (-1) um nível na lista TAMANHOS_FONTE
   const atual = TAMANHOS_FONTE.indexOf(lerConfig().fonte);
   const novoIndice = Math.min(Math.max((atual === -1 ? 1 : atual) + passo, 0), TAMANHOS_FONTE.length - 1);
   aplicarTamanhoFonte(TAMANHOS_FONTE[novoIndice]);
@@ -793,12 +751,10 @@ function mudarTamanhoFonte(passo) {
 
 /* ============================================================ */
 /* 14. CARROSSEL DE PRODUTOS [carrossel]                         */
-/* Um slide por vez, com botões, bolinhas, setas do teclado e    */
-/* botão de pausa (exigência de acessibilidade para animações).  */
 /* ============================================================ */
-const carrossel = { indice: 0, total: 0, temporizador: null, pausado: false };
+const carrossel = { indice: 0, total: 0, temporizador: null, pausado: false }; // Estado atual do carrossel da home
 
-function criarSlideCarrossel(produto, posicao, total) {
+function criarSlideCarrossel(produto, posicao, total) { // Monta o HTML de cada slide do banner de destaque
   const loja = buscarLoja(produto.precos[0].lojaId);
   const nome = escaparHtml(produto.nome);
   return `
@@ -819,13 +775,13 @@ function criarSlideCarrossel(produto, posicao, total) {
     </article>`;
 }
 
-function mostrarSlide(indice) {
-  carrossel.indice = (indice + carrossel.total) % carrossel.total;
-  $("#carrosselTrilho").style.transform = `translateX(-${carrossel.indice * 100}%)`;
+function mostrarSlide(indice) { // Move a faixa de slides com CSS translateX e atualiza os pontos indicadores
+  carrossel.indice = (indice + carrossel.total) % carrossel.total; // Faz dar a volta (do último para o primeiro e vice-versa)
+  $("#carrosselTrilho").style.transform = `translateX(-${carrossel.indice * 100}%)`; // Desliza horizontalmente
   $$(".carrossel__slide").forEach((slide, i) => {
     const ativo = i === carrossel.indice;
     slide.setAttribute("aria-hidden", String(!ativo));
-    slide.inert = !ativo; // slides escondidos não recebem foco do teclado
+    slide.inert = !ativo; // Impede que o usuário navegue com TAB para dentro de slides invisíveis
   });
   $$(".carrossel__ponto").forEach((ponto, i) => {
     if (i === carrossel.indice) ponto.setAttribute("aria-current", "true");
@@ -833,17 +789,17 @@ function mostrarSlide(indice) {
   });
 }
 
-function iniciarRotacaoAutomatica() {
+function iniciarRotacaoAutomatica() { // Troca o slide automaticamente a cada 6 segundos se não estiver pausado
   pararRotacaoAutomatica();
   if (carrossel.pausado) return;
   carrossel.temporizador = setInterval(() => mostrarSlide(carrossel.indice + 1), 6000);
 }
-function pararRotacaoAutomatica() {
+function pararRotacaoAutomatica() { // Cancela o temporizador de troca automática
   clearInterval(carrossel.temporizador);
   carrossel.temporizador = null;
 }
 
-function alternarPausaCarrossel() {
+function alternarPausaCarrossel() { // Pausa ou retoma o carrossel ao clicar no botão ❚❚ / ▶
   carrossel.pausado = !carrossel.pausado;
   const botao = $("#carrosselPausa");
   botao.textContent = carrossel.pausado ? "▶" : "❚❚";
@@ -851,7 +807,7 @@ function alternarPausaCarrossel() {
   carrossel.pausado ? pararRotacaoAutomatica() : iniciarRotacaoAutomatica();
 }
 
-function iniciarCarrossel() {
+function iniciarCarrossel() { // Preenche o carrossel com os produtos marcados com 'destaque: true' e liga seus controles
   const destaques = PRODUTOS.filter((p) => p.destaque);
   carrossel.total = destaques.length;
   $("#carrosselTrilho").innerHTML = destaques.map((p, i) => criarSlideCarrossel(p, i, destaques.length)).join("");
@@ -867,19 +823,17 @@ function iniciarCarrossel() {
     if (ponto) { mostrarSlide(Number(ponto.dataset.slide)); iniciarRotacaoAutomatica(); }
   });
 
-  // Pausa enquanto o mouse está em cima ou o foco está dentro do carrossel
   const area = $("#carrossel");
-  area.addEventListener("mouseenter", pararRotacaoAutomatica);
-  area.addEventListener("mouseleave", iniciarRotacaoAutomatica);
+  area.addEventListener("mouseenter", pararRotacaoAutomatica); // Pausa ao passar o mouse em cima
+  area.addEventListener("mouseleave", iniciarRotacaoAutomatica); // Retoma ao tirar o mouse
   area.addEventListener("focusin", pararRotacaoAutomatica);
   area.addEventListener("focusout", iniciarRotacaoAutomatica);
-  area.addEventListener("keydown", (e) => {
+  area.addEventListener("keydown", (e) => { // Permite trocar slides usando as setas do teclado
     if (e.key === "ArrowLeft") mostrarSlide(carrossel.indice - 1);
     if (e.key === "ArrowRight") mostrarSlide(carrossel.indice + 1);
   });
 
-  // Quem prefere menos animação começa com o carrossel pausado
-  carrossel.pausado = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  carrossel.pausado = window.matchMedia("(prefers-reduced-motion: reduce)").matches; // Respeita preferência do sistema contra animações
   if (carrossel.pausado) {
     $("#carrosselPausa").textContent = "▶";
     $("#carrosselPausa").setAttribute("aria-label", "Retomar rotação automática");
@@ -891,29 +845,25 @@ function iniciarCarrossel() {
 
 /* ============================================================ */
 /* 15. FORMULÁRIOS: VALIDAÇÃO E CONTATO [formularios]            */
-/* Cada campo tem um <p class="campo__erro" id="erro-ID">.       */
-/* Ele é ligado ao campo por aria-describedby, então leitores    */
-/* de tela leem a mensagem de erro junto com o campo.            */
 /* ============================================================ */
 
-// Mostra (ou limpa) a mensagem de erro de um campo. Devolve true se não há erro.
-function definirErro(campo, mensagem) {
+function definirErro(campo, mensagem) { // Exibe mensagem de erro abaixo do campo e marca aria-invalid para o CSS pintar a borda
   const elementoErro = document.getElementById("erro-" + campo.id);
   campo.setAttribute("aria-invalid", mensagem ? "true" : "false");
   if (elementoErro) elementoErro.textContent = mensagem || "";
   return !mensagem;
 }
 
-function limparErros(formulario) {
+function limparErros(formulario) { // Limpa todos os avisos de erro antes de validar novamente
   $$("input, select, textarea", formulario).forEach((campo) => definirErro(campo, ""));
 }
 
-function focarPrimeiroErro(formulario) {
+function focarPrimeiroErro(formulario) { // Leva o cursor diretamente para o primeiro campo com erro
   const campo = $('[aria-invalid="true"]', formulario);
   if (campo) campo.focus();
 }
 
-function enviarContato(evento) {
+function enviarContato(evento) { // Valida o formulário de contato e salva a mensagem no localStorage
   evento.preventDefault();
   const formulario = evento.currentTarget;
   limparErros(formulario);
@@ -940,33 +890,30 @@ function enviarContato(evento) {
 
 /* ============================================================ */
 /* 16. GRÁFICO DE HISTÓRICO DE PREÇOS [graficos]                 */
-/* O gráfico é um SVG desenhado pelo próprio JavaScript, sem     */
-/* bibliotecas. Os valores são calculados a partir de uma semente.      */
 /* ============================================================ */
-const PERIODOS_GRAFICO = [
+const PERIODOS_GRAFICO = [ // Botões de filtro de período exibidos acima do gráfico na página do produto
   { dias: 7, rotulo: "Últimos 7 dias" },
   { dias: 30, rotulo: "Últimos 30 dias" },
   { dias: 90, rotulo: "Últimos 3 meses" },
   { dias: 180, rotulo: "Últimos 6 meses" }
 ];
-const cacheHistorico = {};
+const cacheHistorico = {}; // Guarda os dados já calculados em memória para não recalcular ao trocar de período
 
-// Cria 180 dias de preços que terminam no preço atual
-function gerarHistoricoPreco(produto) {
-  if (cacheHistorico[produto.id]) return cacheHistorico[produto.id];
+function gerarHistoricoPreco(produto) { // Simula 180 dias de variação de preço usando semente fixa (sempre os mesmos valores)
+  if (cacheHistorico[produto.id]) return cacheHistorico[produto.id]; // Retorna do cache se já foi gerado
 
-  const aleatorio = criarGeradorAleatorio(textoParaNumero(produto.id));
+  const aleatorio = criarGeradorAleatorio(textoParaNumero(produto.id)); // Usa o ID do produto como semente fixa
   const valores = [];
   let preco = produto.menorPreco;
   for (let dia = 0; dia < 180; dia++) {
     valores.push(Math.round(preco * 100) / 100);
-    const variacao = (aleatorio() - 0.48) * 0.035;
+    const variacao = (aleatorio() - 0.48) * 0.035; // Pequena variação diária simulada
     preco = Math.min(Math.max(preco * (1 + variacao), produto.menorPreco * 0.97), produto.precoAnterior * 1.05);
   }
-  valores.reverse(); // índice 0 = mais antigo; último = hoje
+  valores.reverse(); // Inverte para que o último dia seja hoje
 
   const hoje = new Date();
-  cacheHistorico[produto.id] = valores.map((valor, i) => {
+  cacheHistorico[produto.id] = valores.map((valor, i) => { // Associa cada preço a uma data real retroativa
     const data = new Date(hoje);
     data.setDate(hoje.getDate() - (179 - i));
     return { data, valor };
@@ -974,12 +921,11 @@ function gerarHistoricoPreco(produto) {
   return cacheHistorico[produto.id];
 }
 
-function formatarDataCurta(data) {
+function formatarDataCurta(data) { // Formata data para "DD/MM" no eixo do gráfico
   return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 }
 
-// Desenha o gráfico dentro de um elemento e liga a interação (passar o mouse/dedo)
-function desenharGrafico(container, pontos) {
+function desenharGrafico(container, pontos) { // Desenha um gráfico de linha vetorial (SVG) puro e configura o tooltip ao passar o mouse
   const largura = 640, altura = 260;
   const margem = { esq: 82, dir: 16, topo: 16, base: 30 };
   const larguraUtil = largura - margem.esq - margem.dir;
@@ -991,15 +937,14 @@ function desenharGrafico(container, pontos) {
   const folga = (maximo - minimo) * 0.08;
   minimo -= folga; maximo += folga;
 
-  // Converte índice/valor em coordenadas X/Y do SVG
-  const posX = (i) => margem.esq + (i * larguraUtil) / (pontos.length - 1);
-  const posY = (valor) => margem.topo + ((maximo - valor) / (maximo - minimo)) * alturaUtil;
+  const posX = (i) => margem.esq + (i * larguraUtil) / (pontos.length - 1); // Converte o dia em coordenada X
+  const posY = (valor) => margem.topo + ((maximo - valor) / (maximo - minimo)) * alturaUtil; // Converte o preço em coordenada Y
 
-  const caminho = pontos.map((p, i) => `${i ? "L" : "M"}${posX(i).toFixed(1)} ${posY(p.valor).toFixed(1)}`).join(" ");
+  const caminho = pontos.map((p, i) => `${i ? "L" : "M"}${posX(i).toFixed(1)} ${posY(p.valor).toFixed(1)}`).join(" "); // Linha do gráfico SVG
   const fundoY = margem.topo + alturaUtil;
-  const area = `${caminho} L${posX(pontos.length - 1).toFixed(1)} ${fundoY} L${posX(0).toFixed(1)} ${fundoY} Z`;
+  const area = `${caminho} L${posX(pontos.length - 1).toFixed(1)} ${fundoY} L${posX(0).toFixed(1)} ${fundoY} Z`; // Área sombreada abaixo da linha
 
-  let grade = "";
+  let grade = ""; // Linhas horizontais de referência e valores no eixo Y
   for (let k = 0; k < 4; k++) {
     const valor = maximo - (k * (maximo - minimo)) / 3;
     const y = posY(valor).toFixed(1);
@@ -1042,10 +987,9 @@ function desenharGrafico(container, pontos) {
     </dl>
     <p class="grafico__nota">Passe o mouse (ou toque) no gráfico para ver os valores.</p>`;
 
-  // Interação: mostra o valor do ponto mais próximo do mouse/dedo
   const svg = $(".grafico__svg", container);
   const camada = $(".grafico__interativo", svg);
-  const mostrarPonto = (evento) => {
+  const mostrarPonto = (evento) => { // Calcula qual dia está mais próximo do cursor e move o ponto + balão de preço
     const caixa = svg.getBoundingClientRect();
     const x = ((evento.clientX - caixa.left) / caixa.width) * largura;
     let i = Math.round(((x - margem.esq) / larguraUtil) * (pontos.length - 1));
@@ -1070,28 +1014,25 @@ function desenharGrafico(container, pontos) {
   svg.addEventListener("pointerleave", () => { camada.style.visibility = "hidden"; });
 }
 
-// Desenha o gráfico da página do produto para o período escolhido
-function mostrarGraficoDoProduto(produto, dias) {
+function mostrarGraficoDoProduto(produto, dias) { // Recorta os últimos N dias do histórico e atualiza o gráfico na tela
   const pontos = gerarHistoricoPreco(produto).slice(-dias);
   desenharGrafico($("#areaGrafico"), pontos);
   $$("[data-periodo]").forEach((botao) => {
-    botao.setAttribute("aria-pressed", String(Number(botao.dataset.periodo) === dias));
+    botao.setAttribute("aria-pressed", String(Number(botao.dataset.periodo) === dias)); // Destaca o botão do período ativo
   });
 }
 
 
 /* ============================================================ */
 /* 17. RENDERIZAÇÃO DAS PÁGINAS [paginas]                        */
-/* Cada função abaixo "desenha" o conteúdo de uma página.        */
 /* ============================================================ */
 
-function renderizarHome() {
+function renderizarHome() { // Atualiza apenas as partes dinâmicas da home (pesquisas recentes e corações)
   renderizarPesquisasRecentes();
   atualizarBotoesFavorito();
 }
 
-// Home: as vitrines são fixas, então são montadas uma única vez
-function montarVitrinesDaHome() {
+function montarVitrinesDaHome() { // Preenche uma única vez as grades estáticas da página inicial
   $("#gradeCategoriasHome").innerHTML = CATEGORIAS.map((c) => criarCardCategoria(c)).join("");
   $("#gradePopulares").innerHTML = criarGradeProdutos(PRODUTOS.filter((p) => p.popular).slice(0, 8));
   $("#gradeMelhoresOfertas").innerHTML = criarGradeProdutos(ordenarProdutos(PRODUTOS, "maior-economia").slice(0, 4));
@@ -1099,7 +1040,7 @@ function montarVitrinesDaHome() {
   $("#gradeLancamentos").innerHTML = criarGradeProdutos(PRODUTOS.filter((p) => p.lancamento));
 }
 
-function renderizarResultados(rota) {
+function renderizarResultados(rota) { // Filtra, ordena e desenha a lista de produtos encontrados na pesquisa
   const termo = (rota.consulta.get("q") || "").trim();
   const categoria = rota.consulta.get("cat") || "";
   const ordem = rota.consulta.get("ordem") || lerConfig().ordenacao;
@@ -1125,7 +1066,7 @@ function renderizarResultados(rota) {
   }
 }
 
-function renderizarCategorias(rota) {
+function renderizarCategorias(rota) { // Desenha a página de categorias (mostra todas ou filtra só a selecionada)
   const escolhida = rota.consulta.get("cat") || "";
   $("#gradeCategorias").innerHTML = CATEGORIAS.map((c) => criarCardCategoria(c, c.id === escolhida)).join("");
 
@@ -1139,11 +1080,11 @@ function renderizarCategorias(rota) {
       </section>`).join("");
 }
 
-function renderizarProduto(rota) {
+function renderizarProduto(rota) { // Monta toda a página individual de um produto (specs, tabela de preços, gráfico e similares)
   const produto = buscarProdutoPorId(rota.parametro);
   const alvo = $("#conteudoProduto");
 
-  if (!produto) {
+  if (!produto) { // Caso alguém digite um ID de produto que não existe na URL
     alvo.innerHTML = `
       <div class="vazio" style="margin-top:2rem">
         <h1>Produto não encontrado</h1>
@@ -1222,11 +1163,11 @@ function renderizarProduto(rota) {
       <div class="grade">${criarGradeProdutos(similares)}</div>
     </section>`;
 
-  alvo.dataset.produto = produto.id;
-  mostrarGraficoDoProduto(produto, 30);
+  alvo.dataset.produto = produto.id; // Salva o ID do produto atual para os botões do gráfico saberem qual item atualizar
+  mostrarGraficoDoProduto(produto, 30); // Inicia o gráfico mostrando os últimos 30 dias
 }
 
-function renderizarOfertas(rota) {
+function renderizarOfertas(rota) { // Filtra e ordena os produtos na página #/ofertas
   const categoria = rota.consulta.get("cat") || "";
   const ordem = rota.consulta.get("ordem") || "maior-desconto";
 
@@ -1238,7 +1179,7 @@ function renderizarOfertas(rota) {
   $("#gradeOfertas").innerHTML = criarGradeProdutos(lista);
 }
 
-function renderizarAlertas(rota) {
+function renderizarAlertas(rota) { // Preenche o select de produtos e lista os alertas salvos na página #/alertas
   const seletor = $("#alertaProduto");
   const preSelecionado = rota.consulta.get("produto") || seletor.value;
   seletor.innerHTML =
@@ -1250,7 +1191,7 @@ function renderizarAlertas(rota) {
   $("#listaAlertas").innerHTML = criarListaAlertas(lerAlertas(), true);
 }
 
-function renderizarRodape() {
+function renderizarRodape() { // Preenche automaticamente as colunas de categorias, lojas e o ano atual no rodapé
   $("#rodapeCategorias").innerHTML = CATEGORIAS.slice(0, 6)
     .map((c) => `<li><a href="#/categorias?cat=${c.id}">${c.nome}</a></li>`).join("");
   $("#rodapeLojas").innerHTML = LOJAS.map((l) => `<li>${l.nome}</li>`).join("");
@@ -1260,26 +1201,21 @@ function renderizarRodape() {
 
 /* ============================================================ */
 /* 18. EVENTOS GLOBAIS E INICIALIZAÇÃO [inicializacao]           */
-/* Aqui ligamos cada botão/formulário à sua função.              */
 /* ============================================================ */
-function registrarEventos() {
-  // Menu e acessibilidade
+function registrarEventos() { // Conecta todos os cliques, envios de formulário, teclas e mudanças de URL às suas funções
   $("#botaoMenu").addEventListener("click", alternarMenuMobile);
   $("#botaoTema").addEventListener("click", alternarTema);
   $("#botaoFonteMenos").addEventListener("click", () => mudarTamanhoFonte(-1));
   $("#botaoFonteMais").addEventListener("click", () => mudarTamanhoFonte(1));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharMenuMobile(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharMenuMobile(); }); // Fecha menu mobile ao apertar ESC
 
-  // Pesquisa (todos os formulários com o atributo data-pesquisa)
-  $$("form[data-pesquisa]").forEach((f) => f.addEventListener("submit", tratarEnvioPesquisa));
+  $$("form[data-pesquisa]").forEach((f) => f.addEventListener("submit", tratarEnvioPesquisa)); // Liga todas as barras de busca
 
-  // Filtros
   $("#filtroCategoriaResultados").addEventListener("change", aplicarFiltrosResultados);
   $("#ordemResultados").addEventListener("change", aplicarFiltrosResultados);
   $("#filtroCategoriaOfertas").addEventListener("change", aplicarFiltrosOfertas);
   $("#ordemOfertas").addEventListener("change", aplicarFiltrosOfertas);
 
-  // Formulários
   $("#formAlerta").addEventListener("submit", criarAlerta);
   $("#alertaProduto").addEventListener("change", atualizarPrecoAtualDoFormulario);
   $("#formEntrar").addEventListener("submit", entrarNaConta);
@@ -1287,9 +1223,7 @@ function registrarEventos() {
   $("#formRecuperar").addEventListener("submit", recuperarSenha);
   $("#formContato").addEventListener("submit", enviarContato);
 
-  // Cliques em elementos criados dinamicamente (delegação de eventos):
-  // um único "ouvinte" no document reconhece botões pelo atributo data-*.
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", (e) => { // Delegação de eventos: captura cliques em botões criados dinamicamente pelo JS
     const favorito = e.target.closest("[data-favorito]");
     if (favorito) return alternarFavorito(favorito.dataset.favorito);
 
@@ -1306,23 +1240,22 @@ function registrarEventos() {
     if (aba) return mostrarAba(aba.dataset.aba);
   });
 
-  // Setas esquerda/direita trocam entre as abas Entrar e Cadastrar
-  $(".abas").addEventListener("keydown", (e) => {
+  $(".abas").addEventListener("keydown", (e) => { // Permite alternar abas do login usando setas esquerda/direita
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     const destino = e.target.dataset.aba === "entrar" ? "cadastrar" : "entrar";
     mostrarAba(destino);
     $(`#aba-${destino}`).focus();
   });
 
-  document.addEventListener("change", (e) => {
+  document.addEventListener("change", (e) => { // Salva alterações feitas nas preferências do perfil
     const preferencia = e.target.closest("[data-preferencia]");
     if (preferencia) salvarPreferencia(preferencia);
   });
 
-  window.addEventListener("hashchange", renderizarRota);
+  window.addEventListener("hashchange", renderizarRota); // Escuta toda mudança no endereço (#/...) para trocar de página
 }
 
-function inicializar() {
+function inicializar() { // Ponto de partida do site: aplica preferências salvas, monta as vitrines e exibe a página inicial
   const config = lerConfig();
   aplicarTema(config.tema);
   aplicarTamanhoFonte(TAMANHOS_FONTE.includes(config.fonte) ? config.fonte : 100);
@@ -1337,4 +1270,4 @@ function inicializar() {
   renderizarRota();
 }
 
-document.addEventListener("DOMContentLoaded", inicializar);
+document.addEventListener("DOMContentLoaded", inicializar); // Aguarda o HTML terminar de carregar antes de rodar o JavaScript
